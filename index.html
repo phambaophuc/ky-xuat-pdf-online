@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ký & Xuất PDF" />
+  <title>Ghép Ảnh & Ký Xuất PDF (Ảnh + PDF)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --primary: #007aff;
+      --success: #34c759;
+      --danger: #ff3b30;
+      --text: #1c1c1e;
+      --subtext: #6c6c70;
+      --border: #e5e5ea;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      overscroll-behavior: none;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    header h1 {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button,
+    .btn-label {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    button:active,
+    .btn-label:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: #e9e9ef;
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: #ffe8e6;
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toolbar-grid .btn-label,
+    .toolbar-grid button {
+      padding: 11px 8px;
+      font-size: 13px;
+      text-align: center;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .page-nav {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 4px 8px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .page-nav.visible {
+      display: flex;
+    }
+
+    .workspace {
+      flex: 1;
+      min-height: 310px;
+      background: #dcdce2;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas#editorCanvas {
+      max-width: 100%;
+      max-height: 58dvh;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+      background: #fff;
+      display: none;
+      touch-action: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 18px;
+      color: var(--subtext);
+      max-width: 320px;
+    }
+
+    .empty-state .icon {
+      font-size: 40px;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      margin: 6px 0 14px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel.visible {
+      display: flex;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .control-row label {
+      min-width: 74px;
+      color: var(--subtext);
+      font-weight: 500;
+    }
+
+    .control-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f0f0f5;
+      color: var(--text);
+      border: 1.5px solid transparent;
+    }
+
+    .chip.active {
+      background: #e5f1ff;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .export-bar {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 8px;
+    }
+
+    .export-bar button {
+      padding: 13px 12px;
+      font-size: 14.5px;
+      border-radius: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 460px;
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .sig-pad-wrap {
+      border: 1.5px dashed #c7c7cc;
+      border-radius: 12px;
+      background: #fafafa;
+      position: relative;
+      height: 200px;
+      touch-action: none;
+    }
+
+    canvas#sigPad {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(28, 28, 30, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>📄 Ghép Ảnh & Xuất PDF</h1>
+    <div class="header-actions">
+      <button type="button" class="btn-ghost btn-sm" id="btnDemo">Thử mẫu</button>
+      <button type="button" class="btn-danger btn-sm" id="btnReset" style="display:none;">Làm mới</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar-grid">
+      <label class="btn-label btn-primary">
+        📂 Chọn tài liệu
+        <input type="file" id="docInput" accept="image/*,.pdf,application/pdf" />
+      </label>
+      <label class="btn-label btn-ghost" style="background:#fff;">
+        ➕ Chèn ảnh
+        <input type="file" id="overlayInput" accept="image/*" />
+      </label>
+      <button type="button" class="btn-ghost" id="btnOpenDraw" style="background:#fff;">
+        ✍️ Ký tay
+      </button>
+    </div>
+
+    <div class="page-nav" id="pageNav">
+      <button type="button" class="btn-ghost btn-sm" id="btnPrevPage">◀ Trước</button>
+      <span id="pageIndicator">Trang 1 / 1</span>
+      <button type="button" class="btn-ghost btn-sm" id="btnNextPage">Sau ▶</button>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <div class="empty-state" id="emptyState">
+        <div class="icon">📑</div>
+        <strong>Chưa có tài liệu nào được chọn</strong>
+        <p>Bấm <b>"Chọn tài liệu"</b> để tải <b>file ảnh</b> hoặc <b>file PDF có sẵn</b>, hoặc bấm <b>"Thử
+            mẫu"</b> ở góc trên.</p>
+      </div>
+      <canvas id="editorCanvas"></canvas>
+    </div>
+
+    <div class="panel" id="overlayControls">
+      <div class="panel-header">
+        <span>Trang <span id="ctrlPageNum">1</span> · Lớp <span id="layerCount">1/1</span></span>
+        <button type="button" class="btn-danger btn-sm" id="btnDeleteLayer">Xóa lớp này</button>
+      </div>
+
+      <div class="chips">
+        <button type="button" class="chip" id="btnToggleBg">✨ Tách nền trắng: TẮT</button>
+        <button type="button" class="chip active" data-tint="original">Màu gốc</button>
+        <button type="button" class="chip" data-tint="#0a3d91">Mực xanh</button>
+        <button type="button" class="chip" data-tint="#111111">Mực đen</button>
+        <button type="button" class="chip" data-tint="#c92a2a">Dấu đỏ</button>
+      </div>
+
+      <div class="control-row" id="thresholdRow" style="display:none;">
+        <label>Độ lọc nền</label>
+        <input type="range" id="thresholdSlider" min="140" max="250" value="215" />
+      </div>
+
+      <div class="control-row">
+        <label>Kích thước</label>
+        <input type="range" id="scaleSlider" min="5" max="150" value="35" />
+      </div>
+
+      <div class="control-row">
+        <label>Xoay góc</label>
+        <input type="range" id="rotateSlider" min="-180" max="180" value="0" />
+        <button type="button" class="btn-ghost btn-sm" id="btnZeroRot">0°</button>
+      </div>
+
+      <div class="control-row">
+        <label>Độ đậm</label>
+        <input type="range" id="opacitySlider" min="15" max="100" value="100" />
+      </div>
+    </div>
+
+    <div class="export-bar">
+      <button type="button" class="btn-success" id="btnSharePdf">📤 Chia sẻ / Lưu Tệp PDF</button>
+      <button type="button" class="btn-primary" id="btnDownloadPdf">⬇️ Tải PDF</button>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="drawModal">
+    <div class="modal">
+      <div class="panel-header">
+        <span style="font-size:16px;">✍️ Ký tên trực tiếp</span>
+        <button type="button" class="btn-ghost btn-sm" id="btnCloseDraw">Đóng</button>
+      </div>
+      <div class="chips" id="penColors">
+        <button type="button" class="chip active" data-pen="#0a3d91">Bút xanh</button>
+        <button type="button" class="chip" data-pen="#111111">Bút đen</button>
+        <button type="button" class="chip" data-pen="#c92a2a">Bút đỏ</button>
+      </div>
+      <div class="sig-pad-wrap">
+        <canvas id="sigPad"></canvas>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="btn-ghost" id="btnClearPad">Ký lại</button>
+        <button type="button" class="btn-primary" id="btnUsePad">Chèn vào trang này</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
