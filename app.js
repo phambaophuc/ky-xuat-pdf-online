@@ -130,15 +130,19 @@ function rebuildLayerProcessedCanvas(layer) {
   layer.processed = off;
 }
 
-function updateOverlayButtonState() {
+function updateActionButtonsState() {
   const hasDoc = pages.length > 0;
   const overlayLabel = document.getElementById('overlayLabel');
   const overlayInput = document.getElementById('overlayInput');
+  const btnOpenDraw = document.getElementById('btnOpenDraw');
   if (overlayLabel) {
     overlayLabel.classList.toggle('disabled', !hasDoc);
   }
   if (overlayInput) {
     overlayInput.disabled = !hasDoc;
+  }
+  if (btnOpenDraw) {
+    btnOpenDraw.disabled = !hasDoc;
   }
 }
 
@@ -151,7 +155,7 @@ function switchToPage(idx) {
   canvas.style.display = 'block';
   emptyState.style.display = 'none';
   document.getElementById('btnReset').style.display = 'inline-flex';
-  updateOverlayButtonState();
+  updateActionButtonsState();
 
   pageNav.classList.toggle('visible', pages.length > 1);
   document.getElementById('pageIndicator').textContent = `Trang ${currentPageIdx + 1} / ${pages.length}`;
@@ -168,23 +172,12 @@ function setNewPages(newPages) {
   switchToPage(0);
 }
 
-function ensureCurrentPage() {
-  if (pages.length > 0) return currentPage();
-  const blank = document.createElement('canvas');
-  blank.width = 1240;
-  blank.height = 1754;
-  const bctx = blank.getContext('2d');
-  bctx.fillStyle = '#ffffff';
-  bctx.fillRect(0, 0, blank.width, blank.height);
-  const img = new Image();
-  img.src = blank.toDataURL('image/jpeg', 0.95);
-  pages = [{ baseImg: img, layers: [] }];
-  switchToPage(0);
-  return pages[0];
-}
-
 function addOverlayToCurrentPage(img, opts = {}) {
-  const p = ensureCurrentPage();
+  const p = currentPage();
+  if (!p) {
+    showToast('Vui lòng chọn tài liệu trước!');
+    return;
+  }
   const iw = img.naturalWidth || img.width;
   const widthRatio = opts.widthRatio || 0.35;
   const scale = (canvas.width * widthRatio) / Math.max(1, iw);
@@ -511,11 +504,11 @@ document.getElementById('btnReset').addEventListener('click', () => {
   emptyState.style.display = 'block';
   pageNav.classList.remove('visible');
   document.getElementById('btnReset').style.display = 'none';
-  updateOverlayButtonState();
+  updateActionButtonsState();
   syncControlsUI();
 });
 
-updateOverlayButtonState();
+updateActionButtonsState();
 
 const drawModal = document.getElementById('drawModal');
 const sigPad = document.getElementById('sigPad');
@@ -538,6 +531,10 @@ function initSigPad() {
 }
 
 document.getElementById('btnOpenDraw').addEventListener('click', () => {
+  if (pages.length === 0) {
+    showToast('Vui lòng chọn tài liệu trước khi ký tay!');
+    return;
+  }
   drawModal.classList.add('open');
   initSigPad();
 });
@@ -575,6 +572,11 @@ sigPad.addEventListener('pointermove', e => {
 sigPad.addEventListener('pointerup', () => { isDrawing = false; });
 
 document.getElementById('btnUsePad').addEventListener('click', () => {
+  if (pages.length === 0) {
+    showToast('Vui lòng chọn tài liệu trước khi ký tay!');
+    drawModal.classList.remove('open');
+    return;
+  }
   if (!hasStrokes) {
     showToast('Bạn chưa ký nét nào');
     return;
