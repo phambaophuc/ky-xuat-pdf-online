@@ -79,7 +79,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.08s ease;
+      transition: transform 0.08s ease, opacity 0.15s ease;
       text-decoration: none;
       user-select: none;
     }
@@ -87,6 +87,12 @@
     button:active,
     .btn-label:active {
       transform: scale(0.97);
+    }
+
+    .btn-label.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+      cursor: not-allowed;
     }
 
     .btn-primary {
@@ -359,9 +365,9 @@
         📂 Chọn tài liệu
         <input type="file" id="docInput" accept="image/*,.pdf,application/pdf" />
       </label>
-      <label class="btn-label btn-ghost" style="background:#fff;">
+      <label class="btn-label btn-ghost disabled" id="overlayLabel" style="background:#fff;">
         ➕ Chèn ảnh
-        <input type="file" id="overlayInput" accept="image/*" />
+        <input type="file" id="overlayInput" accept="image/*" disabled />
       </label>
       <button type="button" class="btn-ghost" id="btnOpenDraw" style="background:#fff;">
         ✍️ Ký tay
@@ -378,8 +384,8 @@
       <div class="empty-state" id="emptyState">
         <div class="icon">📑</div>
         <strong>Chưa có tài liệu nào được chọn</strong>
-        <p>Bấm <b>"Chọn tài liệu"</b> để tải <b>file ảnh</b> hoặc <b>file PDF có sẵn</b>, hoặc bấm <b>"Thử
-            mẫu"</b> ở góc trên.</p>
+        <p>Bấm <b>"Chọn tài liệu"</b> để tải <b>file ảnh</b> hoặc <b>file PDF có sẵn</b>, hoặc bấm <b>"Thử mẫu"</b> ở
+          góc trên.</p>
       </div>
       <canvas id="editorCanvas"></canvas>
     </div>

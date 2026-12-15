@@ -130,6 +130,18 @@ function rebuildLayerProcessedCanvas(layer) {
   layer.processed = off;
 }
 
+function updateOverlayButtonState() {
+  const hasDoc = pages.length > 0;
+  const overlayLabel = document.getElementById('overlayLabel');
+  const overlayInput = document.getElementById('overlayInput');
+  if (overlayLabel) {
+    overlayLabel.classList.toggle('disabled', !hasDoc);
+  }
+  if (overlayInput) {
+    overlayInput.disabled = !hasDoc;
+  }
+}
+
 function switchToPage(idx) {
   if (idx < 0 || idx >= pages.length) return;
   currentPageIdx = idx;
@@ -139,6 +151,7 @@ function switchToPage(idx) {
   canvas.style.display = 'block';
   emptyState.style.display = 'none';
   document.getElementById('btnReset').style.display = 'inline-flex';
+  updateOverlayButtonState();
 
   pageNav.classList.toggle('visible', pages.length > 1);
   document.getElementById('pageIndicator').textContent = `Trang ${currentPageIdx + 1} / ${pages.length}`;
@@ -408,6 +421,11 @@ document.getElementById('docInput').addEventListener('change', async e => {
 });
 
 document.getElementById('overlayInput').addEventListener('change', async e => {
+  if (pages.length === 0) {
+    showToast('Vui lòng chọn tài liệu trước khi chèn ảnh!');
+    e.target.value = '';
+    return;
+  }
   const file = e.target.files[0];
   if (!file) return;
   const img = await loadFileAsImage(file);
@@ -493,8 +511,11 @@ document.getElementById('btnReset').addEventListener('click', () => {
   emptyState.style.display = 'block';
   pageNav.classList.remove('visible');
   document.getElementById('btnReset').style.display = 'none';
+  updateOverlayButtonState();
   syncControlsUI();
 });
+
+updateOverlayButtonState();
 
 const drawModal = document.getElementById('drawModal');
 const sigPad = document.getElementById('sigPad');
